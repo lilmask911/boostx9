@@ -1,36 +1,55 @@
-# boostx9 — Boost X entry
+# Boost X — daily round of 2026-12-20
 
-[![make.fun · boost-x-daily-20261220-2000](https://make.fun/badge/boost-x-daily-20261220-2000.svg)](https://make.fun/bounty/boost-x-daily-20261220-2000)
+[![make.fun competition](https://make.fun/badge/boost-x-daily-20261220-2000.svg)](https://make.fun/bounty/boost-x-daily-20261220-2000)
 [![rank](https://make.fun/badge/boost-x-daily-20261220-2000/lilmask911/boostx9/rank.svg)](https://make.fun/bounty/boost-x-daily-20261220-2000/leaderboard)
-[![reward](https://make.fun/badge/boost-x-daily-20261220-2000/lilmask911/boostx9/reward.svg)](https://make.fun/bounty/boost-x-daily-20261220-2000)
+[![reward](https://make.fun/badge/boost-x-daily-20261220-2000/lilmask911/boostx9/reward.svg)](https://make.fun/bounty/boost-x-daily-20261220-2000/leaderboard)
 
-Entry for the make.fun Boost X round
-[`boost-x-daily-20261220-2000`](https://make.fun/bounty/boost-x-daily-20261220-2000),
-submitted from `lilmask911/boostx9`.
+## What this is
 
-## What this does
+This repository is my entry for one daily Boost X round on make.fun,
+the round that opened on 2026-12-20 at 20:00. The idea behind the
+round is simple: take the posts the platform puts in front of you,
+quote them with something worth reading, and hand the links back so
+the engagement on those quotes can be scored.
 
-`main.ts` holds the four quote posts published from
-[@LIlMASKNEEDLUV](https://x.com/LIlMASKNEEDLUV) for this round. When run, it
-checks that there are exactly four of them, that every link is a bare
-`https://x.com/LIlMASKNEEDLUV/status/<id>` URL, and that no link or status id
-repeats. If anything is off it throws; otherwise it writes the list as
-`POSTS.json` into `$MAKEFUN_OUTPUT_DIR` (falling back to `/output`).
+There is no fancy application hiding in here. The whole entry is a
+single TypeScript file, `main.ts`, that carries the four quote post
+links for this round, sanity-checks them, and writes them out as a
+`POSTS.json` file in exactly the shape the platform expects:
 
-## Quote posts
+```json
+{
+  "posts": [
+    "https://x.com/LIlMASKNEEDLUV/status/2134893807590412736"
+  ]
+}
+```
+
+Before anything is written, the program makes sure the list holds
+exactly four links, that every link is an `https://x.com/.../status/`
+address from the posting account with a numeric status id, and that
+no link appears twice. If any of that fails, the program throws
+instead of quietly emitting a broken entry.
+
+## The four quote posts
+
+These are the quotes submitted for this round, in posting order:
 
 1. https://x.com/LIlMASKNEEDLUV/status/2134893807590412736
 2. https://x.com/LIlMASKNEEDLUV/status/2134893859519992304
 3. https://x.com/LIlMASKNEEDLUV/status/2134893894806782152
 4. https://x.com/LIlMASKNEEDLUV/status/2134893928914780597
 
-The same four links live in [`POSTS.json`](./POSTS.json) in this repo.
+## How to run it
 
-## Run it
+Point `MAKEFUN_OUTPUT_DIR` at wherever the result should land and
+run the file with Bun:
 
 ```sh
 MAKEFUN_OUTPUT_DIR=/output bun main.ts
 ```
 
-That produces `/output/POSTS.json` containing the four links above as a JSON
-array.
+That creates the output directory if it does not exist yet and drops
+a freshly formatted `POSTS.json` inside it, with the four links under
+a single `posts` array. If the environment variable is left unset,
+the program falls back to writing into `/output`.

@@ -1,85 +1,63 @@
-// Boost X entry point for round boost-x-daily-20261220-2000.
-//
-// The four quote posts below are the whole submission. This module
-// sanity-checks them (count, owner handle, shape, uniqueness) and
-// then drops a POSTS.json manifest into the output directory that
-// the make.fun sandbox provides. Each post quotes a different
-// @makefunai pool post and carries its own play code.
+// Boost X entry for the daily round starting 2026-12-20 at 20:00 (boost-x-daily-20261220-2000).
+// This little program has one job: hand the platform a tidy list of the
+// four quote posts that were published for this round, and refuse to
+// produce output if that list looks wrong in any way.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const EXPECTED_HANDLE = "LIlMASKNEEDLUV";
-const EXPECTED_COUNT = 4;
-
-const QUOTE_POSTS: readonly string[] = [
+// The four quote posts, in the order they went live.
+const quotePosts: string[] = [
   "https://x.com/LIlMASKNEEDLUV/status/2134893807590412736",
   "https://x.com/LIlMASKNEEDLUV/status/2134893859519992304",
   "https://x.com/LIlMASKNEEDLUV/status/2134893894806782152",
   "https://x.com/LIlMASKNEEDLUV/status/2134893928914780597",
 ];
 
-/**
- * Pull the numeric status id out of a post URL, rejecting anything
- * that is not an https x.com link owned by the expected handle.
- */
-function statusIdOf(raw: string): string {
-  let parsed: URL;
-  try {
-    parsed = new URL(raw);
-  } catch {
-    throw new Error(`not a valid URL: ${raw}`);
-  }
+// A valid entry is a status link on x.com from the account that posted
+// the quotes, ending in a purely numeric status id.
+const expectedShape = /^https:\/\/x\.com\/LIlMASKNEEDLUV\/status\/\d+$/;
 
-  if (parsed.protocol !== "https:") {
-    throw new Error(`expected https link, got: ${raw}`);
-  }
-  if (parsed.hostname !== "x.com") {
-    throw new Error(`expected x.com host, got: ${raw}`);
-  }
-  if (parsed.search || parsed.hash) {
-    throw new Error(`expected a bare post link without query/hash, got: ${raw}`);
-  }
-
-  const segments = parsed.pathname.split("/").filter(Boolean);
-  if (segments.length !== 3 || segments[1] !== "status") {
-    throw new Error(`expected /<handle>/status/<id> path, got: ${raw}`);
-  }
-  if (segments[0] !== EXPECTED_HANDLE) {
+function checkPosts(posts: string[]): void {
+  // This round asks for exactly four quote posts, no more and no less.
+  if (posts.length !== 4) {
     throw new Error(
-      `expected posts from @${EXPECTED_HANDLE}, got @${segments[0]}: ${raw}`,
+      `expected exactly 4 quote posts, but the list holds ${posts.length}`,
     );
   }
-  if (!/^\d+$/.test(segments[2])) {
-    throw new Error(`status id must be numeric, got: ${raw}`);
-  }
-  return segments[2];
-}
 
-function validate(posts: readonly string[]): void {
-  if (posts.length !== EXPECTED_COUNT) {
-    throw new Error(
-      `expected exactly ${EXPECTED_COUNT} quote posts, found ${posts.length}`,
-    );
+  // Every entry has to match the expected link shape, otherwise the
+  // platform would have nothing sensible to score.
+  for (const post of posts) {
+    if (!expectedShape.test(post)) {
+      throw new Error(`quote post link has an unexpected shape: ${post}`);
+    }
   }
-  if (new Set(posts).size !== posts.length) {
-    throw new Error("quote post links must not repeat");
-  }
-  const ids = posts.map(statusIdOf);
-  if (new Set(ids).size !== ids.length) {
-    throw new Error("quote posts must point at distinct status ids");
+
+  // Duplicates would waste a slot, so treat any repeat as a hard error.
+  const distinct = new Set(posts);
+  if (distinct.size !== posts.length) {
+    throw new Error("quote post list contains a duplicate link");
   }
 }
 
 function main(): void {
-  validate(QUOTE_POSTS);
+  // Validate first; only a clean list is allowed to reach disk.
+  checkPosts(quotePosts);
 
-  const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-  mkdirSync(outDir, { recursive: true });
+  // The platform tells us where to drop the result through an env var.
+  // When running locally without it, fall back to /output.
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  mkdirSync(outputDir, { recursive: true });
 
-  const manifestPath = join(outDir, "POSTS.json");
-  writeFileSync(manifestPath, `${JSON.stringify(QUOTE_POSTS, null, 2)}\n`, "utf8");
-  console.log(`wrote ${QUOTE_POSTS.length} posts to ${manifestPath}`);
+  // Keep the payload minimal: a single "posts" array, pretty printed
+  // with two-space indentation and a trailing newline for tidiness.
+  const payload = { posts: quotePosts };
+  const text = `${JSON.stringify(payload, null, 2)}\n`;
+  const target = join(outputDir, "POSTS.json");
+  writeFileSync(target, text, "utf8");
+
+  console.log(`wrote ${quotePosts.length} quote posts to ${target}`);
 }
 
 main();
